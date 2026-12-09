@@ -83,5 +83,9 @@
 	},
 	"bugs": {
 		"url": "https://github.com/nirholas/3d-agent-mcp/issues"
+	},
+	"overrides": {
+		"ws@>=8.0.0 <8.23.0": "^8.23.1",
+		"ws@>=7.0.0 <7.5.14": "^7.5.14"
 	}
 }
