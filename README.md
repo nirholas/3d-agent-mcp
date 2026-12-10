@@ -26,7 +26,11 @@
 
 ---
 
-> MCP tools from [three.ws](https://three.ws), **four are fully free (no payment, no wallet) and a fifth has a free daily quota**: `forge_free` (text prompt → 3D GLB on the free NVIDIA NIM / Microsoft TRELLIS lane), `vanity_premium` (browse the pre-ground premium vanity inventory), and the crypto-news trio (`crypto_news`, `crypto_news_digest`, and `crypto_news_archive`, archive search is free up to a daily quota, then $0.001 USDC per search via x402). The rest are paid: text/image→3D mesh generation, 3D avatars, one-call text→rigged-avatar generation, GLB auto-rigging, conversational model refinement, material restyling, pose seeds, pump.fun snapshots, ERC-8004 agent reputation, ENS/SNS resolution, agent-to-agent delegation and end-to-end agent hiring, token sentiment, AgenC coordination reads, aixbt market intel, and a Solana vanity grinder. Paid calls are settled in USDC via the [x402](https://x402.org) payment protocol on Solana mainnet (`exact` scheme). No subscription, no API key, pay per call, and failed calls never bill the caller.
+> `@three-ws/mcp-server` (binary `3d-agent-mcp`) is a Model Context Protocol server for AI assistants and agents that need 3D model generation, rigging, crypto news and agent-to-agent tools. It runs locally over stdio, and paid calls settle per call in USDC through the x402 payment protocol on Solana.
+>
+> MCP tools from [three.ws](https://three.ws), **five are fully free (no payment, no wallet) and a sixth has a free daily quota**: `forge_free` (text prompt → 3D GLB on the free NVIDIA NIM / Microsoft TRELLIS lane), `vanity_premium` (browse the pre-ground premium vanity inventory), and the crypto-news set (`crypto_news`, `crypto_news_digest`, `news_resolve`, and `crypto_news_archive`, archive search is free up to a daily quota, then $0.001 USDC per search via x402). The rest are paid: text/image→3D mesh generation, 3D avatars, one-call text→rigged-avatar generation, GLB auto-rigging, conversational model refinement, material restyling, pose seeds, pump.fun snapshots, ERC-8004 agent reputation, ENS/SNS resolution, agent-to-agent delegation and end-to-end agent hiring, token sentiment, AgenC coordination reads, aixbt market intel, and a Solana vanity grinder. Paid calls are settled in USDC via the [x402](https://x402.org) payment protocol on Solana mainnet (`exact` scheme). No subscription, no API key, pay per call, and failed calls never bill the caller.
+>
+> `forge_free` is free of charge, but making a model needs a free three.ws account: start the server with `THREE_WS_API_KEY` set to your three.ws API key (see the environment table below). The same key covers the paid 3D generation and rigging tools.
 
 ---
 
@@ -64,13 +68,13 @@ Restart Claude Desktop. All tools appear immediately — no install step require
 
 ## Tools
 
-All <!-- mcp-count:three-ws-mcp-server.tools -->25<!-- /mcp-count --> tools are listed below. Most quote a fixed USDC price and settle `exact` on Solana mainnet (prices below come straight from each tool's source); **`forge_free`, `vanity_premium`, `crypto_news`, and `crypto_news_digest` are free**, no payment, no wallet, no API key, and `crypto_news_archive` search is free up to a daily quota (stats/trending always free). Every tool also declares MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) so clients can scope confirmation prompts correctly, none of these tools are destructive.
+All <!-- mcp-count:three-ws-mcp-server.tools -->26<!-- /mcp-count --> tools are listed below. Most quote a fixed USDC price and settle `exact` on Solana mainnet (prices below come straight from each tool's source); **`forge_free`, `vanity_premium`, `crypto_news`, `crypto_news_digest`, and `news_resolve` are free**, no payment and no wallet (`forge_free` needs a free three.ws account's API key in `THREE_WS_API_KEY`), and `crypto_news_archive` search is free up to a daily quota (stats/trending always free). Every tool also declares MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) so clients can scope confirmation prompts correctly, none of these tools are destructive.
 
 ### 3D generation
 
 | Tool             | Price  | What it returns                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `forge_free`     | **Free** | Textured 3D GLB from a **text prompt — at zero cost**. Drives the three.ws `/api/forge` pipeline on the free NVIDIA NIM (Microsoft TRELLIS) text→3D lane — the same engine the [`/forge`](https://three.ws/forge) web page uses for prompt drafts. No x402 payment, no wallet, no API key. Pick tier `draft` (fast, default), `standard`, or `high` — all free. Returns the durable `glbUrl`, a three.ws viewer `preview` link, the `tier`, and the `backend` that actually ran. Text-only; for image/multi-view input or the Granite-directed chain use `mesh_forge`. Feed the `glbUrl` to `rig_mesh` to animate it. |
+| `forge_free`     | **Free** | Textured 3D GLB from a **text prompt, at zero cost**. Drives the three.ws `/api/forge` pipeline on the free Microsoft TRELLIS lane (our own GPU workers first, NVIDIA NIM as the last resort) text to 3D lane, the same engine the [`/forge`](https://three.ws/forge) web page uses for prompt drafts. No x402 payment and no wallet; it needs a free three.ws account, whose API key goes in `THREE_WS_API_KEY`. Pick tier `draft` (fast, default), `standard`, or `high`, all free. Returns the durable `glbUrl`, a three.ws viewer `preview` link, the `tier`, and the `backend` that actually ran. Text-only; for image/multi-view input or the Granite-directed chain use `mesh_forge`. Feed the `glbUrl` to `rig_mesh` to animate it. |
 | `mesh_forge`     | $0.25  | Textured 3D GLB from a **text prompt or a reference image**. Text mode runs a chain of specialist models — an IBM Granite "prompt director" rewrites the prompt into an optimized single-subject 3D spec, FLUX renders a reference image, and Microsoft TRELLIS / Tencent Hunyuan3D reconstruct the mesh. Image mode (`image_url`) reconstructs directly. Returns the durable `glbUrl`, a three.ws viewer `preview`, the `directedPrompt`, and timing. |
 | `rig_mesh`       | $0.20  | Auto-rig a static GLB into an animation-ready model: humanoid skeleton + per-vertex skin weights via Make-It-Animatable. Takes a `glb_url` (e.g. `mesh_forge`'s output), returns the `riggedGlbUrl` and a three.ws pose-studio link.                                                                                                                                                                                                                      |
 | `forge_avatar`   | $0.45  | **Text/image → rigged, animation-ready avatar in ONE call.** Chains the whole pipeline: Granite prompt director → FLUX + TRELLIS/Hunyuan3D reconstruction → Make-It-Animatable rigging, so the result loads straight into the pose studio and plays the canonical idle/walk library. Takes a `prompt`, a single `image_url`, or 1-4 `image_urls` (front/back/left/right) for higher-fidelity multi-view. A humanoid gate rejects a clearly non-humanoid subject **without charge** (use `mesh_forge` / `forge_free` for those, or set `allow_non_humanoid`). Returns the rigged GLB, the intermediate mesh, a pose-studio link, the directed prompt, and per-stage timing. |
@@ -84,13 +88,14 @@ All <!-- mcp-count:three-ws-mcp-server.tools -->25<!-- /mcp-count --> tools are 
 | Tool              | Price  | What it returns                                                                                                                                                                                                                                                                         |
 | ----------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pump_snapshot`   | $0.005 | Live token snapshot — USD price (Jupiter), 24h volume + pair (Dexscreener), mint metadata + image (pump.fun frontend-api-v3), and on-chain top-holder distribution (Solana RPC). Adds Helius DAS data when `HELIUS_API_KEY` is set.                                                     |
-| `sentiment_pulse` | $0.003 | Sentiment for a Solana token: scores the coin's recent pump.fun callouts (plus optional caller-supplied snippets) with the three.ws deterministic lexicon. Returns overall + per-source breakdown with examples. Pairs with `pump_snapshot`.                                                       |
+| `sentiment_pulse` | $0.003 | Sentiment for a Solana token: scores the coin's recent pump.fun callouts and Bluesky posts naming its mint or exact cashtag (plus optional caller-supplied snippets) with the three.ws deterministic lexicon. Returns overall + per-source breakdown with examples. Pairs with `pump_snapshot`.                                                       |
 | `vanity_grinder`  | $0.05  | Solana keypair whose base58 address starts with `prefix` (and optionally ends with `suffix`). Returns the full base58 secret key — treat as a secret. Flat price (override with `MCP_VANITY_PRICE_USD`); a difficulty guard rejects prefixes too long to mine within the iteration cap. |
 | `vanity_premium`  | FREE   | Browse the **premium** vanity inventory: long (4-5+ char) brandable Solana addresses ground ahead of time on batch CPU and sold from stock, which the live grinder cannot reach. Read-only and free: returns each address, its rarity tier, a difficulty-scaled price ($1-$50), and a ready-to-pay x402 `buyUrl`. Paying that URL (USDC on Base or Solana) reveals the private key exactly once; the ciphertext is destroyed on delivery. Filter by prefix or tier, sort by rarity/price/newest. Keys are platform-generated: use as a token mint or sweep to self-generated custody, not as a treasury. |
 | `aixbt_intel`     | $0.01  | aixbt narrative intelligence feed — recent intel items across crypto with category, description, observation count, official-source flag, and the project/ticker concerned. Optional category/chain filter. Live aixbt REST API.                                                        |
 | `aixbt_projects`  | $0.01  | aixbt momentum scan — projects ranked by spiking/climbing/active scores, with ticker, chain, market metrics (price, mcap, 24h volume + change), and recent intel. Filter by names or chain. Live aixbt REST API.                                                                        |
 | `crypto_news`     | FREE   | Live crypto headlines aggregated natively by three.ws from 197 publisher RSS/Atom feeds in 17 languages. Filter by category, source, or language, or full-text search. Each article carries the publisher link, publish time, detected tickers, and lexicon sentiment. No payment, no key.       |
 | `crypto_news_digest` | FREE | The last 1–72h of coverage clustered into distinct narratives — title, plain-language summary, bullish/bearish stance, tickers, coverage count, and every real article behind each story. Names its engine honestly (`llm` semantic grouping or `heuristic` Jaccard clustering). No payment, no key. |
+| `news_resolve` | FREE | Resolve one article URL into a bounded lead excerpt, summary, key points, tickers, and a structured trading read (affected assets with exposure and direction, `priced_in`, `horizon`, and a mandatory counter-argument). When the publisher blocks fetches, recovers the story from the Internet Archive, the SEC EDGAR filing the headline names, or other outlets covering it, and reports the lane in `extraction`. Never returns a full publisher body; `full_text_url` points to the original. |
 | `crypto_news_archive` | FREE tier | Search 660,000+ archived articles back to September 2017 (refreshed hourly) by keyword, ticker, source, date range, sentiment, or language — with market context at publication where captured. `mode: stats` and `mode: trending` for corpus statistics and most-covered tickers (always free, no key). Search has a free daily quota (60/day per IP), then $0.001 USDC per search via x402 on the HTTP API; an exhausted quota returns a `payment_required` envelope with the price and networks. |
 
 ### Agents & identity
@@ -143,6 +148,7 @@ Then replace `"command": "npx", "args": ["-y", "@three-ws/mcp-server"]` with `"c
 | `X402_FACILITATOR_TOKEN_SOLANA` | unset                                 | Bearer token for the Solana facilitator, if required                                                               |
 | `X402_FEE_PAYER_SOLANA`         | three.ws default                      | Fee payer for the settlement transaction                                                                           |
 | `MCP_VANITY_PRICE_USD`          | `$0.05`                               | Flat price for `vanity_grinder`                                                                                    |
+| `THREE_WS_API_KEY`              | unset                                 | A three.ws API key (a free account is enough, create one at [three.ws/dashboard/api](https://three.ws/dashboard/api)). Making or rigging a model on the hosted forge needs it (`forge_free`, `mesh_forge`, `forge_avatar`, `rig_mesh`); without it they answer `sign_in_required` |
 | `FORGE_FREE_API_BASE`           | `https://three.ws`                    | three.ws origin the free `forge_free` tool calls (`/api/forge`)                                                    |
 | `FORGE_FREE_TIMEOUT_MS`         | `180000`                              | `forge_free` poll budget before it returns a resumable `timeout`                                                   |
 | `FORGE_FREE_POLL_MS`            | `3000`                                | `forge_free` poll interval while a queued job runs                                                                 |
@@ -216,10 +222,10 @@ const result = await paid.callTool('get_pose_seed', { prompt: 'warrior stance' }
 console.log(result.structuredContent ?? JSON.parse(result.content[0].text));
 ```
 
-`forge_free` needs no payer — it never emits a 402 — so you can call it on the **bare** MCP client (the one before `wrapMCPClientWithPayment`):
+`forge_free` needs no payer (it never emits a 402), so you can call it on the **bare** MCP client (the one before `wrapMCPClientWithPayment`). Start the server with `THREE_WS_API_KEY` set to your three.ws API key, since making a model needs a free account:
 
 ```js
-// Free text → 3D — no wallet, no payment, no API key.
+// Free text to 3D: no wallet and no payment (the server sends THREE_WS_API_KEY).
 const free = await mcp.callTool('forge_free', { prompt: 'a glossy white robot mascot', tier: 'draft' });
 const out = free.structuredContent ?? JSON.parse(free.content[0].text);
 console.log(out.glbUrl, out.preview); // durable GLB + in-browser viewer link
@@ -320,9 +326,39 @@ Source: [`mcp-server/`](https://github.com/nirholas/three.ws/tree/main/mcp-serve
 
 ## Requirements
 
-- Node.js **>= 20** (from `engines`).
+- Node.js **>= 22.23.1** (from `engines`).
 - A Solana USDC payout address in `MCP_SVM_PAYMENT_ADDRESS` (or `X402_PAY_TO_SOLANA` / `X402_PAY_TO`) to settle paid calls — see [Environment variables](#environment-variables). Tool registration (names/schemas) needs no env; only an actual paid invocation does.
 - A payment-aware MCP client (or `@x402/mcp`'s `wrapMCPClientWithPayment`) funding payments from a Solana keypair.
+
+## FAQ
+
+### How do I install the 3d-agent MCP server in Claude Code, Claude Desktop or Cursor?
+
+Run `claude mcp add 3d-agent -- npx -y @three-ws/mcp-server` for Claude Code. For Claude Desktop or Cursor, add an `mcpServers` entry with `"command": "npx"` and `"args": ["-y", "@three-ws/mcp-server"]`, as shown in the Quickstart and Cursor sections above. It needs Node.js 22.23.1 or newer, and `npx` downloads the package on first use, so there is no separate install step.
+
+### Is the three.ws MCP server free?
+
+Five tools are free: `forge_free`, `vanity_premium`, `crypto_news`, `crypto_news_digest` and `news_resolve`. `crypto_news_archive` search is free up to 60 searches per day per IP, then costs $0.001 USDC per search. Every other tool quotes a fixed price per call, from $0.0005 (`ens_sns_resolve`) to $0.45 (`forge_avatar`), paid in USDC on Solana mainnet through x402. There is no subscription, and a tool call that fails is cancelled rather than settled, so it does not bill the caller.
+
+### Do I need an API key or a wallet to use it?
+
+The free news tools and `vanity_premium` need neither. `forge_free` needs a free three.ws account: create an API key at [three.ws/dashboard/api](https://three.ws/dashboard/api) and start the server with `THREE_WS_API_KEY` set, otherwise it answers `sign_in_required`. The paid tools (`mesh_forge`, `forge_avatar` and `rig_mesh` also need that key) additionally need an x402-aware client that can pay in USDC from a Solana keypair, such as `@x402/mcp`'s `wrapMCPClientWithPayment` shown in the Programmatic client section.
+
+### How do I generate a 3D model for free from a text prompt?
+
+Call `forge_free` with a `prompt` and an optional `tier` of `draft` (the default, fastest), `standard` or `high`. All three tiers are free, and higher tiers only take longer. It returns a durable `glbUrl`, a three.ws viewer `preview` link, the tier and the backend that actually ran. It is text only, so use `mesh_forge` when you need an image as input.
+
+### What is the difference between forge_free, mesh_forge and forge_avatar?
+
+`forge_free` is the free text-to-3D tool and returns a static textured GLB. `mesh_forge` ($0.25) takes a text prompt or a reference image and runs a longer chain that rewrites the prompt before reconstructing the mesh. `forge_avatar` ($0.45) does text or images to a rigged, animation-ready avatar in one call, and rejects a clearly non-humanoid subject without charging. To animate an existing static GLB, pass its URL to `rig_mesh` ($0.20).
+
+### Who receives the USDC when a paid tool is called?
+
+The address in `MCP_SVM_PAYMENT_ADDRESS` (or `X402_PAY_TO_SOLANA` / `X402_PAY_TO`). If none of them is set, the server still starts and routes payments to the three.ws platform payout address. If you set an address that is not a valid base58 Solana address, the server refuses to start instead of silently using the default.
+
+### Can an agent overspend with agent_hire?
+
+`agent_hire` enforces limits before it takes any payment. By default a single hire above $1 is refused, spend across one connection is capped at $5, and a hire at or above $0.50 must carry `confirm: true`. You can change these with `MCP_AGENT_HIRE_MAX_PER_CALL_USD`, `MCP_AGENT_HIRE_MAX_PER_SESSION_USD` and `MCP_AGENT_HIRE_CONFIRM_THRESHOLD_USD`. `agent_hire` also needs `MCP_AGENT_TALK_TOKEN`; without it the delegation is rejected and the payment is cancelled.
 
 ## Related
 
@@ -343,42 +379,3 @@ Source: [`mcp-server/`](https://github.com/nirholas/three.ws/tree/main/mcp-serve
     <a href="https://three.ws">Website</a> · <a href="https://three.ws/changelog">Changelog</a> · <a href="https://github.com/nirholas/three.ws">GitHub</a>
   </sub>
 </p>
-
-<!-- three.ws:growth -->
-## Support the project
-
-If 3d-agent-mcp saves you time, **[star it on GitHub](https://github.com/nirholas/3d-agent-mcp)**. Stars are how other developers and AI agents find the repositories worth trusting, and they cost you one click.
-
-Know someone who would use it? [Post on X](https://twitter.com/intent/tweet?text=3d-agent-mcp%3A%20MCP%20tools%20for%20the%203d-agent%20stack%3A%20free%20text%E2%86%923D%20(TRELLIS)%20plus%20paid%203D%2Favatar%2Frigging%2C%20pump.fun&url=https%3A%2F%2Fgithub.com%2Fnirholas%2F3d-agent-mcp) · [Share on Bluesky](https://bsky.app/intent/compose?text=3d-agent-mcp%3A%20MCP%20tools%20for%20the%203d-agent%20stack%3A%20free%20text%E2%86%923D%20(TRELLIS)%20plus%20paid%203D%2Favatar%2Frigging%2C%20pump.fun%20https%3A%2F%2Fgithub.com%2Fnirholas%2F3d-agent-mcp) · [Share on LinkedIn](https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fgithub.com%2Fnirholas%2F3d-agent-mcp) · [Submit to Hacker News](https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fgithub.com%2Fnirholas%2F3d-agent-mcp&t=3d-agent-mcp%3A%20MCP%20tools%20for%20the%203d-agent%20stack%3A%20free%20text%E2%86%923D%20(TRELLIS)%20plus%20paid%203D%2Favatar%2Frigging%2C%20pump.fun) · [Share on Reddit](https://www.reddit.com/submit?url=https%3A%2F%2Fgithub.com%2Fnirholas%2F3d-agent-mcp&title=3d-agent-mcp%3A%20MCP%20tools%20for%20the%203d-agent%20stack%3A%20free%20text%E2%86%923D%20(TRELLIS)%20plus%20paid%203D%2Favatar%2Frigging%2C%20pump.fun)
-
-## Built for AI agents too
-
-Coding agents and LLM tooling can read this repo directly: [AGENTS.md](./AGENTS.md), [llms.txt](./llms.txt), [llms-full.txt](./llms-full.txt). Point an agent at `https://github.com/nirholas/3d-agent-mcp` and it has the context it needs.
-
-## More from the same author
-
-- [All repositories by nirholas](https://github.com/nirholas/nirholas#readme): the full catalog, grouped by topic
-- [three.ws](https://three.ws): the platform for 3D AI agents with Solana wallets, a skill marketplace and x402 payments
-- Questions or ideas: [open an issue](https://github.com/nirholas/3d-agent-mcp/issues) or [start a discussion](https://github.com/nirholas/3d-agent-mcp/discussions)
-
-## Contributors
-
-[![Contributors](https://contrib.rocks/image?repo=nirholas/3d-agent-mcp)](https://github.com/nirholas/3d-agent-mcp/graphs/contributors)
-
-## Star history
-
-[![Star History Chart](https://api.star-history.com/svg?repos=nirholas/3d-agent-mcp&type=Date)](https://www.star-history.com/#nirholas/3d-agent-mcp&Date)
-
-<!-- /three.ws:growth -->
-
-<!-- three.ws:ecosystem -->
-## Part of three.ws
-
-[three.ws](https://three.ws) is a platform for 3D AI agents with Solana wallets: avatars, a skill marketplace, x402 payments and more than seventy MCP servers. `@three-ws/mcp-server` is one package from it.
-
-- Documentation site: https://nirholas.github.io/3d-agent-mcp/
-- npm: https://www.npmjs.com/package/@three-ws/mcp-server
-- Canonical source: https://github.com/nirholas/three.ws (this repository is a generated mirror of `mcp-server`)
-- Agent-readable summary: [llms.txt](./llms.txt) and [AGENTS.md](./AGENTS.md)
-- Issues and ideas: https://github.com/nirholas/3d-agent-mcp/issues
-<!-- /three.ws:ecosystem -->
